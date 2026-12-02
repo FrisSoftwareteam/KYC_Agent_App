@@ -584,8 +584,13 @@ export const useNewVerification = () => {
   const jobLabel: string =
     (data as any)?.data?.jobLabel || (singleData as any)?.jobLabel || '';
 
+  // The alias the business gave the candidate.
+  const alias: string =
+    (data as any)?.data?.alias || (singleData as any)?.alias || '';
+
   return {
     jobLabel,
+    alias,
     data: singleData ? singleData : data,
     payload,
     step,

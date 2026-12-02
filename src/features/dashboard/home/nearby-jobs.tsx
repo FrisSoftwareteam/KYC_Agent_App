@@ -1,4 +1,5 @@
 import {useAcceptTaskMutation} from '@/apis/verification';
+import {CREDIT_LOANS_NOTE} from '@/common/credit-loans-note';
 import {setToast} from '@/common/component/toast/slice';
 import {useNearbyJobs} from '@/common/hooks/jobs';
 import {useAppDispatch} from '@/common/hooks/redux';
@@ -108,6 +109,7 @@ export function NearbyJobs() {
                   color={'#7A4B00'}
                   fontFamily={theme.fontFamily.medium}>
                   {job.jobLabel}
+                  {` · ${CREDIT_LOANS_NOTE}`}
                 </Text>
               )}
               {Number(job.price) > 0 ? (

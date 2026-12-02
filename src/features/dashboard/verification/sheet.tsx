@@ -21,6 +21,7 @@ import React from 'react';
 import {Motion} from '@legendapp/motion';
 import {Easing, Linking, TouchableOpacity} from 'react-native';
 import {openGoogleMap} from '@/utils';
+import {CREDIT_LOANS_NOTE} from '@/common/credit-loans-note';
 
 // The candidate's phone may be a plain string or {countryCode, number}.
 const candidatePhone = (data: any): string => {
@@ -125,16 +126,39 @@ export function Sheet({isOpen, onClose, data, handleNewVerification}: TSheet) {
                   </Text>
                 </VStack>
 
+                {Boolean(data?.alias) && (
+                  <VStack space={'sm'}>
+                    <Text
+                      color={theme.colors.grey[200]}
+                      fontFamily={theme.fontFamily.regular}
+                      fontSize={'$xs'}>
+                      Alias
+                    </Text>
+                    <Text
+                      color={theme.colors.grey.solid}
+                      fontFamily={theme.fontFamily.medium}
+                      fontSize={'$md'}>
+                      {data?.alias}
+                    </Text>
+                  </VStack>
+                )}
+
                 {Boolean(data?.jobLabel) && (
-                  <Text
-                    color={'#7A4B00'}
-                    bg={'#FFF7E6'}
-                    p={'$2'}
-                    borderRadius={'$sm'}
-                    fontFamily={theme.fontFamily.medium}
-                    fontSize={'$sm'}>
-                    {data?.jobLabel}
-                  </Text>
+                  <View bg={'#FFF7E6'} p={'$2'} borderRadius={'$sm'}>
+                    <Text
+                      color={'#7A4B00'}
+                      fontFamily={theme.fontFamily.medium}
+                      fontSize={'$sm'}>
+                      {data?.jobLabel}
+                    </Text>
+                    <Text
+                      mt={'$1'}
+                      color={'#7A4B00'}
+                      fontFamily={theme.fontFamily.bold}
+                      fontSize={'$sm'}>
+                      {CREDIT_LOANS_NOTE}
+                    </Text>
+                  </View>
                 )}
 
                 <VStack space={'sm'}>

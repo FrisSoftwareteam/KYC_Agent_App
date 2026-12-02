@@ -1,4 +1,5 @@
 import {theme} from '@/providers/theme-provider';
+import {CREDIT_LOANS_NOTE} from '@/common/credit-loans-note';
 import {
   Center,
   View,
@@ -67,6 +68,7 @@ export function NewVerification() {
     hasLocation,
     maxDistance,
     jobLabel,
+    alias,
   } = useNewVerification();
   // Credit and Loans KYC: the onsite KYC form, on the visit at the business.
   const {navigate} = useNavigation<TNavigation>();
@@ -210,7 +212,33 @@ export function NewVerification() {
                     fontSize={'$sm'}>
                     {jobLabel}
                   </Text>
+                  <Text
+                    mt={'$1'}
+                    fontFamily={theme.fontFamily.bold}
+                    color={'#7A4B00'}
+                    fontSize={'$sm'}>
+                    {CREDIT_LOANS_NOTE}
+                  </Text>
+                  {Boolean(alias) && (
+                    <Text
+                      mt={'$1'}
+                      fontFamily={theme.fontFamily.medium}
+                      color={'#7A4B00'}
+                      fontSize={'$sm'}>
+                      Alias: {alias}
+                    </Text>
+                  )}
                 </View>
+              )}
+
+              {!jobLabel && Boolean(alias) && (
+                <Text
+                  mt={'$3'}
+                  fontFamily={theme.fontFamily.medium}
+                  color={theme.colors.grey.solid}
+                  fontSize={'$sm'}>
+                  Alias: {alias}
+                </Text>
               )}
 
               {Boolean(onsiteForm?.applies) && (

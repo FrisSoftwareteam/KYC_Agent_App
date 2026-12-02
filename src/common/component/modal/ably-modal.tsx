@@ -1,4 +1,5 @@
 import {useAbly} from '@/lib/ably/ably';
+import {CREDIT_LOANS_NOTE} from '@/common/credit-loans-note';
 import {theme} from '@/providers/theme-provider';
 import {
   Text,
@@ -77,6 +78,7 @@ export function AblyModal() {
                 color={'#7A4B00'}
                 fontSize={'$md'}>
                 {data?.jobLabel}
+                {`\n${CREDIT_LOANS_NOTE}`}
               </Text>
             )}
             {Boolean(data?.alias) && (
