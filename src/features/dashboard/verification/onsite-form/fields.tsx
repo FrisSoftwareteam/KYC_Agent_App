@@ -1,4 +1,5 @@
 import {theme} from '@/providers/theme-provider';
+import {isShown} from './missing';
 import {
   Button,
   ButtonSpinner,
@@ -537,7 +538,7 @@ function GroupField({field, value, onChange, upload, onDrawing}: TFieldProps) {
             </TouchableOpacity>
           </HStack>
           <VStack space={'lg'}>
-            {(field.fields || []).map(sub => (
+            {(field.fields || []).filter(sub => isShown(sub, entry)).map(sub => (
               <OnsiteField
                 key={sub.key}
                 field={sub}

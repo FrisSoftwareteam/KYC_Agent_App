@@ -29,6 +29,8 @@ export type TOnsiteField = {
   nin?: boolean;
   fields?: TOnsiteField[];
   item?: string;
+  // Shown, and required, only when another answer (same form or same list entry) is this.
+  when?: {key: string; is: any};
 };
 
 export type TOnsiteSection = {
@@ -43,6 +45,8 @@ export type TOnsiteForm = {
   // false: the form can be skipped for now (the server switch is off).
   required?: boolean;
   addressId?: string;
+  // Which visit this is: home, office, or both at one place.
+  visit?: string;
   definition?: TOnsiteSection[];
   prefill?: Record<string, any>;
   answers?: Record<string, any>;

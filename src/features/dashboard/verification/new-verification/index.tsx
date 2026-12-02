@@ -14,7 +14,7 @@ import {
   ScrollView,
 } from '@gluestack-ui/themed';
 import {X} from 'lucide-react-native';
-import React, {useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {formatDistance} from '@/utils/distance';
 import {useNewVerification} from '@/common/hooks/new-verification';
 import {DimensionValue, TouchableOpacity} from 'react-native';
@@ -92,14 +92,33 @@ export function NewVerification() {
     ? missingInForm(onsiteForm.definition, onsiteForm.answers || {})
     : [];
   const openOnsite = () => navigate(ERoutes.ONSITE_FORM, {addressId});
+  // Credit and Loans KYC: the 35 items come first. The form opens by itself when the
+  // agent starts the visit, and the visit report opens only once every item is done.
+  const formFirst = Boolean(onsiteForm?.applies) && onsiteMissing.length > 0;
+  const openedOnce = React.useRef(false);
+  useEffect(() => {
+    if (formFirst && !openedOnce.current) {
+      openedOnce.current = true;
+      openOnsite();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formFirst]);
+  const next = () => {
+    if (formFirst) {
+      dispatch(
+        setToast({
+          title: 'Finish the onsite KYC form first',
+          description: `${onsiteMissing.length} required answers still needed.`,
+          type: 'error',
+        }),
+      );
+      return openOnsite();
+    }
+    return handleNext();
+  };
   // A verified visit needs the form complete; a not-verified one does not.
   const submitVisit = (value?: string, reason?: string) => {
-    if (
-      value === 'verified' &&
-      onsiteForm?.applies &&
-      onsiteForm?.required !== false &&
-      onsiteMissing.length
-    ) {
+    if (value === 'verified' && formFirst) {
       onClose();
       dispatch(
         setToast({
@@ -265,8 +284,8 @@ export function NewVerification() {
                     </Text>
                     <Text fontSize={'$sm'} color={theme.colors.grey.solid}>
                       {onsiteMissing.length
-                        ? `${onsiteMissing.length} required answers still needed. Tap to fill it in.`
-                        : 'Complete. Tap to review or change it.'}
+                        ? `${onsiteMissing.length} required answers still needed. Tap to continue the 35 items; the visit report opens when they are done.`
+                        : 'All 35 items done. Tap to review or change them.'}
                     </Text>
                   </View>
                 </TouchableOpacity>
@@ -353,7 +372,7 @@ export function NewVerification() {
                       isDisabled={!validatePayload(payload)}
                       w={'45%'}
                       bg={theme.colors.primary.DEFAULT}
-                      onPress={() => handleNext()}>
+                      onPress={next}>
                       <ButtonText> Next</ButtonText>
                     </Button>
                   )}

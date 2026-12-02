@@ -2,6 +2,11 @@ import {TOnsiteField, TOnsiteSection} from '@/apis/onsite-form';
 
 // What is still needed, worked out on the phone the same way as the server, so the
 // agent sees the count change as they type. The server checks again on submit.
+// A question that depends on another answer is shown, and required, only when that
+// answer matches (values = the whole form, or the list entry the question is in).
+export const isShown = (field: TOnsiteField, values: any) =>
+  !field.when || values?.[field.when.key] === field.when.is;
+
 const present = (field: TOnsiteField, v: any) => {
   if (v === undefined || v === null || v === '') {
     return false;
@@ -18,6 +23,9 @@ const present = (field: TOnsiteField, v: any) => {
 export const missingIn = (fields: TOnsiteField[], values: any, prefix = ''): string[] => {
   const out: string[] = [];
   fields.forEach(field => {
+    if (!isShown(field, values)) {
+      return;
+    }
     const v = values?.[field.key];
     if (field.required && !present(field, v)) {
       out.push(`${prefix}${field.label}`);
@@ -33,10 +41,5 @@ export const missingIn = (fields: TOnsiteField[], values: any, prefix = ''): str
   return out;
 };
 
-export const missingInForm = (form: TOnsiteSection[] = [], answers: any) => {
-  const all = form.flatMap(s => missingIn(s.fields, answers));
-  if (answers?.hasLoans === true && !answers?.loans?.length) {
-    all.push('Existing loans: add each loan');
-  }
-  return all;
-};
+export const missingInForm = (form: TOnsiteSection[] = [], answers: any) =>
+  form.flatMap(s => missingIn(s.fields, answers));

@@ -15,7 +15,7 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {TouchableOpacity} from 'react-native';
 import {useNavigation, useRoute} from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {ChevronDown, ChevronRight, X} from 'lucide-react-native';
+import {X} from 'lucide-react-native';
 import {
   TOnsiteForm,
   useOnsiteFormQuery,
@@ -32,11 +32,12 @@ import {setToast} from '@/common/component/toast/slice';
 import {useIsOnline} from '@/common/hooks/online';
 import {TNavigation} from '@/common/types/navigation';
 import {OnsiteField, TUploader} from './fields';
-import {missingIn, missingInForm} from './missing';
+import {isShown, missingIn, missingInForm} from './missing';
 
-// Credit and Loans KYC: the onsite KYC form (items 1-35), filled in at the business.
-// Every change is kept on the phone at once and saved to CleCheck a moment later, so
-// nothing is lost if the network drops. Photos need the internet to upload.
+// Credit and Loans KYC: the onsite KYC form (items 1-35), filled in on the home and the
+// office visit. One item per page, in the form's order; every item is compulsory, so
+// Next opens only when the page is complete. Every change is kept on the phone at once
+// and saved to CleCheck a moment later, so nothing is lost if the network drops.
 export function OnsiteForm() {
   const {goBack} = useNavigation<TNavigation>();
   const {params}: any = useRoute();
@@ -54,7 +55,7 @@ export function OnsiteForm() {
   const form = data?.data;
   const definition = useMemo(() => form?.definition || [], [form]);
   const [answers, setAnswers] = useState<Record<string, any> | undefined>();
-  const [open, setOpen] = useState<string | undefined>();
+  const [page, setPage] = useState<number | undefined>();
   const [state, setState] = useState<'saved' | 'unsaved' | 'saving' | 'offline'>('saved');
   // The latest save's answer from CleCheck: NIN results and the geotag distance.
   const [checks, setChecks] = useState<TOnsiteForm['checks']>();
@@ -186,6 +187,24 @@ export function OnsiteForm() {
 
   const missing = useMemo(() => missingInForm(definition, answers || {}), [definition, answers]);
 
+  // Open at the first item that is not complete.
+  useEffect(() => {
+    if (page !== undefined || !answers || !definition.length) {
+      return;
+    }
+    const first = definition.findIndex(sec => missingIn(sec.fields, answers).length > 0);
+    setPage(first < 0 ? definition.length - 1 : first);
+  }, [answers, definition, page]);
+  const scroller = useRef<any>();
+  const goTo = (n: number) => {
+    setPage(n);
+    scroller.current?.scrollTo?.({y: 0, animated: false});
+    if (state !== 'saved') {
+      clearTimeout(timer.current);
+      toServer();
+    }
+  };
+
   const done = async () => {
     clearTimeout(timer.current);
     const ok = state === 'saved' || (await toServer());
@@ -239,61 +258,93 @@ export function OnsiteForm() {
         ) : form && !form.applies ? (
           <Text m={'$5'}>This visit has no onsite form.</Text>
         ) : (
-          <ScrollView px={'$5'} mt={'$3'} showsVerticalScrollIndicator={false}>
-            <VStack space={'md'} pb={'$24'}>
-              {definition.map(section => {
-                const left = missingIn(section.fields, answers || {}).length;
-                const isOpen = open === section.key;
-                return (
-                  <View key={section.key} borderWidth={1} borderColor={'#E4E7EC'} borderRadius={'$lg'}>
-                    <TouchableOpacity onPress={() => setOpen(isOpen ? undefined : section.key)}>
-                      <HStack p={'$4'} alignItems={'center'} space={'sm'}>
-                        {isOpen ? (
-                          <ChevronDown width={18} height={18} color={theme.colors.grey.solid} />
-                        ) : (
-                          <ChevronRight width={18} height={18} color={theme.colors.grey.solid} />
-                        )}
-                        <Text flex={1} fontFamily={theme.fontFamily.medium} color={theme.colors.grey[200]}>
-                          {section.title}
-                        </Text>
-                        <Text fontSize={'$xs'} color={left ? '#B54708' : '#067647'}>
-                          {left ? `${left} needed` : 'Done'}
-                        </Text>
-                      </HStack>
-                    </TouchableOpacity>
-                    {isOpen && answers && (
-                      <VStack px={'$4'} pb={'$4'} space={'xl'}>
-                        {Boolean(section.help) && (
-                          <Text fontSize={'$sm'} color={theme.colors.grey[300]}>
-                            {section.help}
-                          </Text>
-                        )}
-                        {section.fields.map(field => (
-                          <OnsiteField
-                            key={field.key}
-                            field={field}
-                            value={answers[field.key]}
-                            onChange={v => change(field.key, v)}
-                            upload={upload}
-                            check={
-                              field.type === 'location'
-                                ? ((checks || form?.checks)?.geotag?.[field.key] as any)
-                                : ((checks || form?.checks)?.nin?.[field.key] as any)
-                            }
-                          />
-                        ))}
-                      </VStack>
-                    )}
-                  </View>
-                );
-              })}
-
-              <Button bg={theme.colors.primary.DEFAULT} onPress={done} isDisabled={saving}>
-                <ButtonText>Save and go back to the visit</ButtonText>
-                {saving && <ButtonSpinner ml={'$1'} color={theme.colors.primary.white} />}
-              </Button>
-            </VStack>
-          </ScrollView>
+          (() => {
+            const index = page ?? 0;
+            const section = definition[index];
+            if (!section || !answers) {
+              return <Text m={'$5'}>Loading the form…</Text>;
+            }
+            const left = missingIn(section.fields, answers);
+            const last = index === definition.length - 1;
+            return (
+              <ScrollView
+                ref={scroller}
+                px={'$5'}
+                mt={'$3'}
+                showsVerticalScrollIndicator={false}>
+                <VStack space={'xl'} pb={'$24'}>
+                  <VStack space={'xs'}>
+                    <Text fontSize={'$xs'} color={theme.colors.grey[300]}>
+                      {form?.visit ? `${form.visit} · ` : ''}Item {index + 1} of {definition.length}
+                    </Text>
+                    <View h={'$2'} bg={'#EAECF0'} borderRadius={'$full'}>
+                      <View
+                        h={'$2'}
+                        borderRadius={'$full'}
+                        bg={theme.colors.primary.DEFAULT}
+                        w={`${Math.round(((index + 1) / definition.length) * 100)}%` as any}
+                      />
+                    </View>
+                  </VStack>
+                  <Text
+                    fontFamily={theme.fontFamily.bold}
+                    fontSize={'$lg'}
+                    color={theme.colors.primary.DEFAULT}>
+                    {section.title}
+                  </Text>
+                  {Boolean(section.help) && (
+                    <Text fontSize={'$sm'} color={theme.colors.grey[300]}>
+                      {section.help}
+                    </Text>
+                  )}
+                  {section.fields
+                    .filter(field => isShown(field, answers))
+                    .map(field => (
+                      <OnsiteField
+                        key={field.key}
+                        field={field}
+                        value={answers[field.key]}
+                        onChange={v => change(field.key, v)}
+                        upload={upload}
+                        check={
+                          field.type === 'location'
+                            ? ((checks || form?.checks)?.geotag?.[field.key] as any)
+                            : ((checks || form?.checks)?.nin?.[field.key] as any)
+                        }
+                      />
+                    ))}
+                  {left.length > 0 && (
+                    <View p={'$3'} borderRadius={'$md'} bg={'#FFF7E6'}>
+                      <Text fontSize={'$sm'} color={'#7A4B00'}>
+                        Still needed on this page: {left.join('; ')}
+                      </Text>
+                    </View>
+                  )}
+                  <HStack space={'md'}>
+                    <Button
+                      flex={1}
+                      variant={'outline'}
+                      borderColor={theme.colors.primary.DEFAULT}
+                      onPress={() => (index === 0 ? done() : goTo(index - 1))}>
+                      <ButtonText color={theme.colors.primary.DEFAULT}>
+                        {index === 0 ? 'Back to the visit' : 'Back'}
+                      </ButtonText>
+                    </Button>
+                    <Button
+                      flex={1}
+                      bg={theme.colors.primary.DEFAULT}
+                      isDisabled={left.length > 0 || saving}
+                      onPress={() => (last ? done() : goTo(index + 1))}>
+                      <ButtonText>{last ? 'Finish' : 'Next'}</ButtonText>
+                      {saving && last && (
+                        <ButtonSpinner ml={'$1'} color={theme.colors.primary.white} />
+                      )}
+                    </Button>
+                  </HStack>
+                </VStack>
+              </ScrollView>
+            );
+          })()
         )}
       </SafeAreaView>
     </View>
