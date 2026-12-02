@@ -588,9 +588,14 @@ export const useNewVerification = () => {
   const alias: string =
     (data as any)?.data?.alias || (singleData as any)?.alias || '';
 
+  // Credit and Loans KYC: what the business asked to be checked.
+  const creditLoans: any =
+    (data as any)?.data?.creditLoans || (singleData as any)?.creditLoans;
+
   return {
     jobLabel,
     alias,
+    creditLoans,
     data: singleData ? singleData : data,
     payload,
     step,

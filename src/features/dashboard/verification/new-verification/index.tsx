@@ -1,4 +1,5 @@
 import {theme} from '@/providers/theme-provider';
+import {CreditLoansAsked} from '@/common/component/credit-loans-asked';
 import {CREDIT_LOANS_NOTE} from '@/common/credit-loans-note';
 import {
   Center,
@@ -69,6 +70,7 @@ export function NewVerification() {
     maxDistance,
     jobLabel,
     alias,
+    creditLoans,
   } = useNewVerification();
   // Credit and Loans KYC: the onsite KYC form, on the visit at the business.
   const {navigate} = useNavigation<TNavigation>();
@@ -228,6 +230,12 @@ export function NewVerification() {
                       Alias: {alias}
                     </Text>
                   )}
+                </View>
+              )}
+
+              {Boolean(creditLoans) && (
+                <View mt={'$3'}>
+                  <CreditLoansAsked asked={creditLoans} />
                 </View>
               )}
 

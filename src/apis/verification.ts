@@ -77,6 +77,16 @@ const VerificationApiFunction = apiSlice.injectEndpoints({
       invalidatesTags: ['Verification', 'Metrics', 'Profile', 'Wallet', 'Jobs'],
     }),
 
+    // "Reject and send back verification": gives a taken job back to the partner.
+    rejectTask: builder.mutation<any, {address: string; reason?: string}>({
+      query: credentials => ({
+        url: apis.REJECT_TASK,
+        method: 'POST',
+        body: {...credentials},
+      }),
+      invalidatesTags: ['Verification', 'Metrics', 'Jobs'],
+    }),
+
     addressStatus: builder.mutation<any, TAddressStatus>({
       query: credentials => ({
         url: apis.UPDATE_ADDRESS_STATUS,
@@ -158,6 +168,7 @@ export const {
   useVerificationQuery,
   useAddressQuery,
   useAcceptTaskMutation,
+  useRejectTaskMutation,
   useAddressStatusMutation,
   useImageUploadMutation,
   useUploadSignatureMutation,

@@ -11,13 +11,19 @@ import {
   ButtonText,
   Center,
   HStack,
+  Input,
+  InputField,
   Pressable,
   Text,
   VStack,
   View,
 } from '@gluestack-ui/themed';
 import {MapPin, Phone, X} from 'lucide-react-native';
-import React from 'react';
+import React, {useState} from 'react';
+import {useDispatch} from 'react-redux';
+import {useRejectTaskMutation} from '@/apis/verification';
+import {setToast} from '@/common/component/toast/slice';
+import {CreditLoansAsked} from '@/common/component/credit-loans-asked';
 import {Motion} from '@legendapp/motion';
 import {Easing, Linking, TouchableOpacity} from 'react-native';
 import {openGoogleMap} from '@/utils';
@@ -43,6 +49,41 @@ type TSheet = {
 };
 
 export function Sheet({isOpen, onClose, data, handleNewVerification}: TSheet) {
+  const dispatch = useDispatch();
+  const [rejectTask, {isLoading: rejecting}] = useRejectTaskMutation();
+  const [confirmReject, setConfirmReject] = useState(false);
+  const [reason, setReason] = useState('');
+  const status = String(data?.status || '').toLowerCase();
+  const canWork = ['accepted', 'inprogress'].includes(status);
+
+  const close = () => {
+    setConfirmReject(false);
+    setReason('');
+    onClose();
+  };
+
+  // "Reject and send back verification": the job goes back to the partner (and admin),
+  // who give it to another agent.
+  const sendBack = async () => {
+    try {
+      const res = await rejectTask({
+        address: data?._id,
+        ...(reason.trim() ? {reason: reason.trim()} : {}),
+      }).unwrap();
+      dispatch(
+        setToast({
+          title: 'Job sent back',
+          description:
+            res?.data || 'Your partner has been told to give it to another agent.',
+          type: 'success',
+        }),
+      );
+      close();
+    } catch (error) {
+      dispatch(setToast({description: error, type: 'error'}));
+    }
+  };
+
   return (
     <Motion.View
       initial={{opacity: 0}}
@@ -52,7 +93,7 @@ export function Sheet({isOpen, onClose, data, handleNewVerification}: TSheet) {
         duration: 3000,
         easing: Easing.in(Easing.ease),
       }}>
-      <Actionsheet isOpen={isOpen} onClose={onClose} zIndex={999}>
+      <Actionsheet isOpen={isOpen} onClose={close} zIndex={999}>
         <ActionsheetBackdrop />
         <ActionsheetContent minHeight={'$80'} zIndex={999}>
           <View bg={'#F7F7FF'} w={'$full'} h={'$40'}>
@@ -96,7 +137,7 @@ export function Sheet({isOpen, onClose, data, handleNewVerification}: TSheet) {
                   bg={theme.colors.primary.white}
                   borderRadius={'$full'}
                   p={'$1'}>
-                  <TouchableOpacity onPress={onClose}>
+                  <TouchableOpacity onPress={close}>
                     <X width={20} height={20} color={theme.colors.grey.solid} />
                   </TouchableOpacity>
                 </View>
@@ -160,6 +201,8 @@ export function Sheet({isOpen, onClose, data, handleNewVerification}: TSheet) {
                     </Text>
                   </View>
                 )}
+
+                <CreditLoansAsked asked={data?.creditLoans} />
 
                 <VStack space={'sm'}>
                   <Text
@@ -248,30 +291,82 @@ export function Sheet({isOpen, onClose, data, handleNewVerification}: TSheet) {
                 borderTopWidth={'$1'}
                 w={'$full'}>
                 <VStack space={'2xl'} h={'auto'} w={'85%'} pt={'$5'}>
-                  {['accepted', 'inprogress'].includes(
-                    data?.status?.toLowerCase(),
-                  ) && (
-                    <Button
-                      bg={theme.colors.primary.DEFAULT}
-                      h={'$12'}
-                      onPress={handleNewVerification}>
-                      <ButtonText>
-                        {data?.status === 'accepted'
-                          ? 'Start verification'
-                          : 'Continue verification'}
-                      </ButtonText>
-                    </Button>
+                  {canWork && confirmReject ? (
+                    <VStack space={'md'}>
+                      <Text
+                        fontFamily={theme.fontFamily.medium}
+                        color={theme.colors.grey.solid}
+                        fontSize={'$md'}>
+                        Send this job back? Your partner will be told to give it
+                        to another agent.
+                      </Text>
+                      <Input h={'$12'}>
+                        <InputField
+                          placeholder={'Reason (optional)'}
+                          value={reason}
+                          onChangeText={setReason}
+                          maxLength={500}
+                        />
+                      </Input>
+                      <Button
+                        bg={'#B42318'}
+                        h={'$12'}
+                        isDisabled={rejecting}
+                        onPress={sendBack}>
+                        <ButtonText>
+                          {rejecting ? 'Sending back…' : 'Yes, send it back'}
+                        </ButtonText>
+                      </Button>
+                      <Button
+                        bg={theme.colors.primary.white}
+                        borderColor={theme.colors.primary.DEFAULT}
+                        borderWidth={'$1'}
+                        h={'$12'}
+                        onPress={() => setConfirmReject(false)}>
+                        <ButtonText color={theme.colors.primary.DEFAULT}>
+                          Keep the job
+                        </ButtonText>
+                      </Button>
+                    </VStack>
+                  ) : (
+                    <>
+                      {canWork && (
+                        <Button
+                          bg={theme.colors.primary.DEFAULT}
+                          h={'$12'}
+                          onPress={handleNewVerification}>
+                          <ButtonText>
+                            {status === 'accepted'
+                              ? 'Accept and start verification'
+                              : 'Continue verification'}
+                          </ButtonText>
+                        </Button>
+                      )}
+                      {canWork ? (
+                        <Button
+                          bg={theme.colors.primary.white}
+                          borderColor={'#B42318'}
+                          borderWidth={'$1'}
+                          h={'$12'}
+                          onPress={() => setConfirmReject(true)}>
+                          <ButtonText color={'#B42318'}>
+                            Reject and send back verification
+                          </ButtonText>
+                        </Button>
+                      ) : (
+                        <Button
+                          bg={theme.colors.primary.white}
+                          borderColor={theme.colors.primary.DEFAULT}
+                          borderWidth={'$1'}
+                          h={'$12'}
+                          onPress={close}>
+                          <ButtonText color={theme.colors.primary.DEFAULT}>
+                            Close
+                          </ButtonText>
+                        </Button>
+                      )}
+                    </>
                   )}
-                  <Button
-                    bg={theme.colors.primary.white}
-                    borderColor={theme.colors.primary.DEFAULT}
-                    borderWidth={'$1'}
-                    h={'$12'}
-                    onPress={onClose}>
-                    <ButtonText color={theme.colors.primary.DEFAULT}>
-                      Cancel
-                    </ButtonText>
-                  </Button>
                 </VStack>
               </Center>
             </Center>
