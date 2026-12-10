@@ -45,6 +45,18 @@ export function Header({handleStatus, navigate, status, name}: any) {
         </Text>
 
         <Pressable
+          bg={'#EAF1FF'}
+          px={'$3'}
+          py={'$1.5'}
+          mr={'$2'}
+          borderRadius={'$full'}
+          onPress={() => navigate(ERoutes.VERA)}>
+          <Text color={'#1D4ED8'} fontWeight={'$medium'} fontSize={'$sm'}>
+            Vera
+          </Text>
+        </Pressable>
+
+        <Pressable
           bg={'#F7F7FF'}
           p={'$1.5'}
           borderRadius={'$full'}
