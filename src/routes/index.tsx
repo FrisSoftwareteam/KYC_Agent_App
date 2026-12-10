@@ -8,6 +8,7 @@ import {ChangePassword} from '@/features/auth/change-password';
 import {EditProfile} from '@/features/dashboard/profile/edit-profile';
 import {NewVerification} from '@/features/dashboard/verification/new-verification';
 import {useInitiated} from '@/common/hooks/initiated';
+import {Vera} from '@/features/vera';
 
 export const AppRouter = () => {
   const RoutesStack = createNativeStackNavigator();
@@ -30,6 +31,11 @@ export const AppRouter = () => {
           <RoutesStack.Screen
             name={ERoutes.EDIT_PROFILE}
             component={EditProfile}
+            options={{headerShown: false}}
+          />
+          <RoutesStack.Screen
+            name={ERoutes.VERA}
+            component={Vera}
             options={{headerShown: false}}
           />
           <RoutesStack.Screen

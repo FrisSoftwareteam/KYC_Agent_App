@@ -17,4 +17,6 @@ export enum apis {
   UPLOAD_IMAGE = 'uploads/agents/images',
   UPLOAD_SIGNATURE = 'uploads/agents/signatures',
   UPLOAD_AUDIO = 'uploads/address/audio',
+  VERA_CONTACTS = 'agents/vera/contacts',
+  VERA_MESSAGES = 'agents/vera/messages',
 }
